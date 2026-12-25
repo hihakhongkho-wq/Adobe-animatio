@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#10111a">
+  <title>Anime Rig Studio</title>
+  <link rel="stylesheet" href="./css/style.css?v=2">
+  <link rel="stylesheet" href="./css/rig.css?v=1">
+  <link rel="stylesheet" href="./css/character.css?v=1">
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">AR</div>
+      <div><strong>ANIME RIG STUDIO</strong><small>2D ANIMATION WORKSPACE</small></div>
+    </div>
+    <div class="project-name"><span class="live-dot"></span><input id="projectName" value="My First Anime Project" aria-label="Tên dự án"></div>
+    <div class="top-actions">
+      <label class="select-wrap">FPS <select id="fpsSelect"><option>24</option><option selected>30</option><option>60</option></select></label>
+      <label class="select-wrap">RATIO <select id="ratioSelect"><option value="16:9">16:9</option><option value="9:16">9:16</option><option value="1:1">1:1</option></select></label>
+      <button class="icon-btn" id="saveBtn" title="Lưu dự án JSON">↓ <span>Save</span></button>
+      <button class="icon-btn" id="openBtn" title="Mở dự án JSON">↑ <span>Open</span></button>
+      <button class="primary-btn" id="exportPngBtn">PNG</button><button class="primary-btn" id="exportVideoBtn">Export WebM</button><span id="autosaveStatus" class="muted tiny">Tự lưu bật</span>
+      <input type="file" id="projectFile" accept=".json,application/json" hidden>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <aside class="sidebar left-panel">
+      <div class="panel-heading"><span>ASSET LIBRARY</span><div class="panel-head-actions"><button class="subtle-btn" id="saveCharacterBtn">＋ Lưu nhân vật</button><button class="subtle-btn" id="importBtn">＋ Import</button></div></div>
+      <input type="file" id="imageFiles" accept="image/png,image/webp,image/jpeg" multiple hidden>
+      <input type="file" id="audioFile" accept="audio/*" hidden>
+      <div class="asset-tabs"><button class="active" data-tab="assets">Ảnh</button><button data-tab="characters">Nhân vật</button><button data-tab="rig">Rig slots</button></div>
+      <div id="assetList" class="asset-list">
+        <div class="empty-state"><div class="empty-icon">▧</div><b>Chưa có hình ảnh</b><p>Nhập PNG/WebP để bắt đầu dựng nhân vật.</p><button class="outline-btn" id="emptyImportBtn">＋ Import images</button></div>
+      </div>
+      <div class="panel-foot"><span class="status-dot"></span> LOCAL ASSETS <span id="assetCount">0</span></div>
+    </aside>
+
+    <section class="center-area">
+      <div class="stage-toolbar">
+        <div class="tool-group">
+          <button class="tool-btn active" data-tool="select" title="Chọn / di chuyển">↖</button>
+          <button class="tool-btn" data-tool="rotate" title="Xoay">⟳</button>
+          <button class="tool-btn" data-tool="scale" title="Tỉ lệ">⤢</button>
+        </div>
+        <div class="stage-label"><span class="status-dot"></span> SCENE 01 <span class="muted">/ MAIN SHOT</span></div>
+        <div class="stage-actions">
+          <button class="small-btn" id="gridBtn">▦ Grid</button>
+          <button class="small-btn active" id="safeBtn">▣ Safe zone</button>
+          <button class="small-btn" id="onionBtn">◉ Onion</button>
+          <button class="small-btn" id="fitBtn">Fit</button>
+        </div>
+      </div>
+      <div class="stage-wrap" id="stageWrap">
+        <div class="stage-board" id="stageBoard">
+          <canvas id="stageCanvas" width="1280" height="720"></canvas>
+          <div class="safe-frame" id="safeFrame"></div>
+          <div class="stage-hint" id="stageHint"><div class="hint-icon">✦</div><b>Your scene starts here</b><span>Import an image from Asset Library</span></div>
+        </div>
+      </div>
+      <div class="stage-status"><span id="stageResolution">1280 × 720</span><span>100%</span><span id="selectionStatus">No layer selected</span><span class="spacer"></span><span>GPU preview <i class="status-dot"></i></span></div>
+    </section>
+
+    <aside class="sidebar right-panel">
+      <div class="panel-heading"><span>PROPERTIES</span><span class="muted tiny">INSPECTOR</span></div>
+      <div id="inspectorEmpty" class="inspector-empty">Select a layer on the stage or timeline to edit its properties.</div>
+      <div id="inspector" class="inspector hidden">
+        <div class="selected-card"><div class="selected-thumb" id="selectedThumb">▧</div><div class="selected-card-meta"><b id="selectedName">Layer</b><small>IMAGE LAYER</small></div><button class="danger-btn" id="deleteLayerBtn" type="button" title="Xóa layer đang chọn">🗑 Xóa</button></div>
+        <div class="property-section">
+          <div class="section-title">TRANSFORM <span>⌄</span></div>
+          <div class="prop-grid">
+            <label>X position<input type="number" id="propX" step="1"></label>
+            <label>Y position<input type="number" id="propY" step="1"></label>
+            <label>Rotation °<input type="number" id="propRotation" step="1"></label>
+            <label>Opacity %<input type="number" id="propOpacity" min="0" max="100"></label>
+            <label>Scale X<input type="number" id="propScaleX" step=".05"></label>
+            <label>Scale Y<input type="number" id="propScaleY" step=".05"></label>
+          </div>
+          <div class="prop-actions"><button class="small-btn" id="flipBtn">⇋ Flip X</button><button class="small-btn" id="centerBtn">⊙ Center</button></div>
+        </div>
+        <div class="property-section">
+          <div class="section-title">PIVOT POINT <span class="muted tiny">ANCHOR</span></div>
+          <p class="helper">Đặt tâm xoay bằng cách kéo dấu neo trên sân khấu.</p>
+          <div class="prop-grid">
+            <label>Pivot X<input type="number" id="pivotX"></label>
+            <label>Pivot Y<input type="number" id="pivotY"></label>
+          </div>
+        </div>
+        <div class="property-section">
+          <div class="section-title">ANIMATION</div>
+          <label class="full-label">Interpolation<select id="easingSelect"><option value="linear">Linear</option><option value="ease">Ease In / Out</option><option value="step">Step / Hold</option></select></label>
+          <button class="key-btn" id="addKeyBtn">◆ Add keyframe at current time</button>
+        </div>
+      </div>
+      <div class="panel-foot">PROJECT SETTINGS <span class="muted">v0.1.0</span></div>
+    </aside>
+  </main>
+
+  <section class="timeline-panel">
+    <div class="timeline-top">
+      <div class="timeline-title">TIMELINE <span class="muted">/ SHOT 01</span></div>
+      <div class="transport">
+        <button class="transport-btn" id="toStartBtn">|◀</button>
+        <button class="play-btn" id="playBtn">▶</button>
+        <button class="transport-btn" id="toEndBtn">▶|</button>
+        <span class="timecode" id="timecode">00:00:00</span>
+      </div>
+      <div class="timeline-tools"><button class="small-btn" id="minusZoom">−</button><span id="zoomLabel">100%</span><button class="small-btn" id="plusZoom">＋</button><button class="danger-btn" id="deleteSelectedLayerBtn" type="button" disabled>🗑</button><button class="small-btn" id="addLayerBtn">＋ Layer</button></div>
+    </div>
+    <div class="timeline-body">
+      <div class="track-labels" id="trackLabels"><div class="ruler-spacer">LAYER / TRACK</div></div>
+      <div class="timeline-scroll" id="timelineScroll">
+        <div class="timeline-content" id="timelineContent">
+          <div class="ruler" id="ruler"></div>
+          <div class="playhead" id="playhead"></div>
+          <div id="trackRows"></div>
+        </div>
+      </div>
+    </div>
+    <div class="audio-track"><div class="audio-track-label"><span>♫ AUDIO</span><button class="small-btn" id="addAudioBtn">＋ Audio</button></div><div class="wave-area"><canvas id="waveCanvas" width="1200" height="42"></canvas><span id="audioName">Chưa có âm thanh</span></div><audio id="audioPlayer" controls preload="metadata"></audio></div>
+    <div class="timeline-bottom"><span><i class="status-dot"></i> AUTO PREVIEW</span><span>30 FPS TIMELINE</span><span class="muted">Tip: Chọn layer rồi nhấn ◆ để tạo keyframe</span></div>
+  </section>
+  <div class="crop-modal hidden" id="cropModal">
+    <div class="crop-dialog">
+      <div class="crop-head"><b>CẮT ẢNH / CHỌN BỘ PHẬN</b><button class="small-btn" id="cropClose">✕</button></div>
+      <p class="muted">Kéo trên ảnh để khoanh vùng bộ phận bạn muốn lấy. Phần bên ngoài vùng chọn sẽ bị loại bỏ.</p>
+      <div class="crop-stage"><canvas id="cropCanvas" width="640" height="480"></canvas></div>
+      <div class="crop-fields">
+        <label>X <input id="cropX" type="number" min="0" value="0"></label>
+        <label>Y <input id="cropY" type="number" min="0" value="0"></label>
+        <label>Rộng <input id="cropW" type="number" min="1" value="100"></label>
+        <label>Cao <input id="cropH" type="number" min="1" value="100"></label>
+      </div>
+      <div class="crop-actions"><button class="small-btn" id="cropReset">Chọn lại</button><button class="primary-btn" id="cropApply">Cắt và thêm vào sân khấu</button></div>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+</div>
+<script src="./js/rig.js?v=1"></script>
+<script src="./js/character.js?v=1"></script>
+<script src="./js/app.js?v=4"></script>
+</body>
+</html>
